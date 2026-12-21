@@ -1,0 +1,63 @@
+# @hollowpoint/medusa-plugin-product-reviews
+
+Native product reviews for [Medusa](https://medusajs.com) v2 — guest & email-verified reviews, Admin moderation queue, batch product rating aggregates, storefront highlights & overall summary (ready for Product JSON-LD `AggregateRating`), and hash-approved historical review import.
+
+Authored by Billy Mahmood. Maintained by [Hollowpoint](https://hollowpoint.io). MIT licensed.
+
+## Install
+
+```bash
+npm install @hollowpoint/medusa-plugin-product-reviews
+```
+
+```ts
+// medusa-config.ts
+module.exports = defineConfig({
+  plugins: [
+    "@hollowpoint/medusa-plugin-product-reviews",
+  ],
+})
+```
+
+Then run migrations:
+
+```bash
+npx medusa db:migrate
+```
+
+Built and tested against Medusa `>=2.17 <3`. Set `REVIEWS_ENABLED=false` as an instant runtime kill-switch if you ever need to disable review routes without removing data.
+
+## What you get
+
+- **Guest & verified submission** (`POST /store/reviews`) — no customer login required, pending moderation by default, duplicate protection per normalized email + product, honeypot + rate limiting, and non-enumerating `202` acknowledgement
+- **Privacy-safe public projections** — approved public reads never expose reviewer email, customer ID, or internal moderation metadata
+- **Batch rating aggregates** (`GET /store/reviews/aggregates?product_ids=...`) — fetch star averages and counts for up to 100 products in a single collection-grid query (filtered to published products in the caller's sales channels)
+- **Homepage highlights & weighted summary** (`GET /store/reviews/highlights`, `GET /store/reviews/summary`) — weighted across individual approved reviews for visible published products
+- **Admin moderation page (`Reviews`)** — filter by status (`pending` / `approved` / `rejected`), bulk approve or reject with required rejection reason
+- **Dry-run history import** (`POST /admin/reviews/import`) — preview normalized batches (up to 100 rows) with SHA-256 `approval_hash`, idempotent reruns, and exception reporting before writing
+- **Optional RBAC synergy** — enforces `catalog.manage` automatically when `@hollowpoint/medusa-plugin-staff-permissions` is installed; uses standard Medusa Admin auth when standalone
+
+## API
+
+| Method | Path | Notes |
+|---|---|---|
+| `GET` | `/store/reviews` | `?product_id=&limit=&offset=` — approved reviews + product aggregate |
+| `POST` | `/store/reviews` | Guest review submission (pending moderation) |
+| `GET` | `/store/reviews/aggregates` | `?product_ids=id1,id2` (up to 100 IDs) |
+| `GET` | `/store/reviews/highlights` | `?limit=1..6` — approved highlights for visible published products |
+| `GET` | `/store/reviews/summary` | Weighted overall approved rating summary |
+| `GET` | `/admin/reviews` | `?status=&limit=&offset=` — Admin moderation queue |
+| `POST` | `/admin/reviews/status` | `{ ids, status, reason? }` — bulk approve / reject |
+| `POST` | `/admin/reviews/import` | Dry-run preview (`apply: false`) + hash-approved apply (`apply: true`) |
+
+## Develop
+
+```bash
+npm install
+npm run leak-scan
+npm run lint
+npm test
+npm run build
+```
+
+Migrating off Judge.me, Yotpo, or Reviews.io onto Medusa v2? [Hollowpoint](https://hollowpoint.io) builds Medusa storefronts and migrations.
